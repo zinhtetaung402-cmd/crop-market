@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#16a34a">
-<title>Crop Market Data</title>
+<title>My Crop Market — သီးနှံစျေးကွက်</title>
 <style>
 :root{--g:#16a34a;--gb:#f0fdf4;--r:#dc2626;--rb:#fef2f2;--gr:#6b7280;--grb:#f3f4f6;--b:#e5e7eb;--t:#111827;--t2:#4b5563}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -78,12 +78,19 @@ h2.sec{font-size:15px;font-weight:800;margin:0 0 10px}
 .modal{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto}
 .modal h3{margin:0 0 12px;font-size:16px}
 .ma{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.crop-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--b)}
+.crop-row:last-child{border-bottom:none}
+.crop-row .nm{font-weight:700;font-size:14px}
+.crop-row .mm{font-size:11px;color:var(--gr)}
+.crop-row .off{opacity:.45}
+.tag{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--grb);color:var(--gr)}
+.tag.on{background:var(--gb);color:var(--g)}
 </style>
 </head>
 <body>
 
 <header>
-  <div><h1>Crop Market Data</h1><div class="sub">သီးနှံစျေးကွက် ဒေတာ</div></div>
+  <div><h1>My Crop Market</h1><div class="sub">သီးနှံစျေးကွက် ဒေတာ</div></div>
   <div style="font-size:11px;color:var(--gr);text-align:right" id="hMeta"></div>
 </header>
 
@@ -97,7 +104,9 @@ h2.sec{font-size:15px;font-weight:800;margin:0 0 10px}
   <div class="card">
     <h2 class="sec">Daily Entry · နေ့စဉ်ထည့်သွင်း</h2>
     <div class="fr"><label>Date <span class="mm">· ရက်စွဲ</span></label><input type="date" id="f-date"></div>
-    <div class="fr"><label>Crop <span class="mm">· သီးနှံ</span></label><select id="f-crop"><option value="sesame">Sesame · နှမ်း</option><option value="beans">Beans · ပဲ</option><option value="cotton">Cotton · ဝါ</option><option value="blackgram">Black Gram · မတ်ပဲ</option></select></div>
+    <div class="fr"><label>Crop <span class="mm">· သီးနှံ</span></label><select id="f-crop"></select>
+      <button class="btn small" style="margin-top:6px" id="btnQuickCrop">+ သီးနှံအသစ် ထည့်ရန်</button>
+    </div>
     <div class="g2">
       <div class="fr"><label>Local <span class="mm">· ပြည်တွင်း</span></label><input type="number" id="f-local" inputmode="decimal" step="any" placeholder="0"></div>
       <div class="fr"><label>FOB</label><input type="number" id="f-fob" inputmode="decimal" step="any" placeholder="0"></div>
@@ -116,12 +125,17 @@ h2.sec{font-size:15px;font-weight:800;margin:0 0 10px}
   <div class="card">
     <h2 class="sec">History · မှတ်တမ်း</h2>
     <div class="filters">
-      <div><label>Crop</label><select id="h-crop"><option value="">All</option><option value="sesame">Sesame</option><option value="beans">Beans</option><option value="cotton">Cotton</option><option value="blackgram">Black Gram</option></select></div>
+      <div><label>Crop</label><select id="h-crop"><option value="">All</option></select></div>
       <div><label>Location</label><select id="h-loc"><option value="">All</option></select></div>
       <div><label>From</label><input type="date" id="h-from"></div>
       <div><label>To</label><input type="date" id="h-to"></div>
     </div>
     <div class="tw" id="historyTable"></div>
+  </div>
+  <div class="card">
+    <h2 class="sec">Crop Management · သီးနှံ စီမံခန့်ခွဲမှု</h2>
+    <div id="cropList"></div>
+    <button class="btn primary block" style="margin-top:10px" id="btnAddCrop">+ သီးနှံအသစ် ထည့်ရန်</button>
   </div>
 </section>
 
@@ -140,6 +154,7 @@ h2.sec{font-size:15px;font-weight:800;margin:0 0 10px}
   <div class="card">
     <h2 class="sec">Data · ဒေတာ</h2>
     <div class="sr"><span class="k">Total</span><span class="v" id="statTotal">0</span></div>
+    <div class="sr"><span class="k">Crops</span><span class="v" id="statCrops">0</span></div>
     <div class="sr"><span class="k">Database</span><span class="v">IndexedDB</span></div>
     <div class="sep"></div>
     <h3>Export</h3>
@@ -150,7 +165,7 @@ h2.sec{font-size:15px;font-weight:800;margin:0 0 10px}
     <input type="file" id="fileRestore" accept=".json" style="display:none">
     <div class="sep"></div>
     <h3 style="color:var(--r)">Danger</h3>
-    <button class="btn danger small block" id="btnClear">Delete All</button>
+    <button class="btn danger small block" id="btnClear">Delete All Records</button>
   </div>
 </section>
 
@@ -158,11 +173,20 @@ h2.sec{font-size:15px;font-weight:800;margin:0 0 10px}
   <div class="modal">
     <h3>Edit · ပြင်ဆင်</h3>
     <div class="fr"><label>Date</label><input type="date" id="e-date"></div>
-    <div class="fr"><label>Crop</label><select id="e-crop"><option value="sesame">Sesame</option><option value="beans">Beans</option><option value="cotton">Cotton</option><option value="blackgram">Black Gram</option></select></div>
+    <div class="fr"><label>Crop</label><select id="e-crop"></select></div>
     <div class="g2"><div class="fr"><label>Local</label><input type="number" id="e-local" step="any"></div><div class="fr"><label>FOB</label><input type="number" id="e-fob" step="any"></div></div>
     <div class="g2"><div class="fr"><label>USD/MMK</label><input type="number" id="e-fx" step="any"></div><div class="fr"><label>Location</label><input type="text" id="e-loc"></div></div>
     <div class="fr"><label>Notes</label><textarea id="e-notes"></textarea></div>
     <div class="ma"><button class="btn" id="btnCancelEdit">Cancel</button><button class="btn primary" id="btnSaveEdit">Save</button></div>
+  </div>
+</div>
+
+<div class="mbg" id="cropModal">
+  <div class="modal">
+    <h3 id="cropModalTitle">သီးနှံအသစ် ထည့်ရန်</h3>
+    <div class="fr"><label>English Name</label><input type="text" id="c-en" placeholder="e.g. Groundnut"></div>
+    <div class="fr"><label>မြန်မာနာမည်</label><input type="text" id="c-mm" placeholder="e.g. မြေပဲ"></div>
+    <div class="ma"><button class="btn" id="btnCancelCrop">Cancel</button><button class="btn primary" id="btnSaveCrop">Save</button></div>
   </div>
 </div>
 
@@ -177,18 +201,49 @@ h2.sec{font-size:15px;font-weight:800;margin:0 0 10px}
 <div class="toast" id="toast"></div>
 
 <script>
-const CROPS={sesame:{en:'Sesame',mm:'နှမ်း',color:'#16a34a'},beans:{en:'Beans',mm:'ပဲ',color:'#2563eb'},cotton:{en:'Cotton',mm:'ဝါ',color:'#d97706'},blackgram:{en:'Black Gram',mm:'မတ်ပဲ',color:'#7c3aed'}};
-const DB='CropMarketDB',ST='prices';
-let db,ALL=[],pending=[],editId=null;
-let chartMode='daily',chartType='local',chartCrop='sesame',dashCrop='sesame';
+/* ================= STATE ================= */
+const DB='CropMarketDB', ST_REC='prices', ST_CROP='crops';
+const CROP_COLORS=['#16a34a','#2563eb','#d97706','#7c3aed','#db2777','#0891b2','#ea580c','#4f46e5','#059669','#be123c'];
+let db, ALL=[], CROPS=[], pending=[], editId=null, cropEditId=null;
+let chartMode='daily', chartType='local', chartCrop=null, dashCrop=null;
 
-const openDB=()=>new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains(ST)){const s=d.createObjectStore(ST,{keyPath:'id',autoIncrement:true});s.createIndex('date','date');s.createIndex('crop','crop');s.createIndex('location','location')}};r.onsuccess=e=>{db=e.target.result;res()};r.onerror=e=>rej(e.target.error)});
-const tx=(m='readonly')=>db.transaction(ST,m).objectStore(ST);
-const dbAll=()=>new Promise((res,rej)=>{const r=tx().getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-const dbPut=o=>new Promise((res,rej)=>{const r=tx('readwrite').put(o);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-const dbDel=id=>new Promise((res,rej)=>{const r=tx('readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)});
-const dbClear=()=>new Promise((res,rej)=>{const r=tx('readwrite').clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)});
+const DEFAULT_CROPS=[
+  {id:1,en:'Sesame',mm:'နှမ်း',active:true},
+  {id:2,en:'Beans',mm:'ပဲ',active:true},
+  {id:3,en:'Cotton',mm:'ဝါ',active:true},
+  {id:4,en:'Black Gram',mm:'မတ်ပဲ',active:true}
+];
 
+function cropColor(id){return CROP_COLORS[(Number(id)-1)%CROP_COLORS.length]||'#16a34a';}
+function cropById(id){return CROPS.find(c=>String(c.id)===String(id));}
+function cropLabel(c){return c?(c.mm?`${c.en} · ${c.mm}`:c.en):'—';}
+
+/* ================= DATABASE ================= */
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open(DB,2);
+    r.onupgradeneeded=e=>{
+      const d=e.target.result;
+      if(!d.objectStoreNames.contains(ST_REC)){
+        const s=d.createObjectStore(ST_REC,{keyPath:'id',autoIncrement:true});
+        s.createIndex('date','date');s.createIndex('crop','crop');s.createIndex('location','location');
+      }
+      if(!d.objectStoreNames.contains(ST_CROP)){
+        const s=d.createObjectStore(ST_CROP,{keyPath:'id'});
+        DEFAULT_CROPS.forEach(c=>s.put(c));
+      }
+    };
+    r.onsuccess=e=>{db=e.target.result;res()};
+    r.onerror=e=>rej(e.target.error);
+  });
+}
+const txSt=(st,m='readonly')=>db.transaction(st,m).objectStore(st);
+const getAll=st=>new Promise((res,rej)=>{const r=txSt(st).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const put= (st,o)=>new Promise((res,rej)=>{const r=txSt(st,'readwrite').put(o);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const del= (st,id)=>new Promise((res,rej)=>{const r=txSt(st,'readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)});
+const clear= st=>new Promise((res,rej)=>{const r=txSt(st,'readwrite').clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)});
+
+/* ================= HELPERS ================= */
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const today=()=>new Date().toISOString().slice(0,10);
 const fmt=n=>(n==null||isNaN(n))?'—':Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
@@ -197,24 +252,24 @@ const pct=p=>(p==null||isNaN(p))?'—':(p>0?'+':'')+p.toFixed(2)+'%';
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1900)};
 
+/* ================= CALCULATIONS ================= */
 function computeChanges(recs){
   const sorted=[...recs].sort((a,b)=>a.date!==b.date?(a.date<b.date?-1:1):a.id-b.id);
   const last={},out={};
   for(const r of sorted){
     const key=r.crop+'|'+(r.location||'');const prev=last[key];const c={};
     if(prev&&prev.date!==r.date){
-      c.prevLocal=prev.localPrice;c.localChange=r.localPrice-prev.localPrice;
+      c.localChange=r.localPrice-prev.localPrice;
       c.localPct=prev.localPrice?(c.localChange/prev.localPrice)*100:null;
-      c.fobChange=(r.fobPrice!=null&&prev.fobPrice!=null)?r.fobPrice-prev.fobPrice:null;
-      c.fobPct=(c.fobChange!=null&&prev.fobPrice)?(c.fobChange/prev.fobPrice)*100:null;
       c.dir=Math.sign(c.localChange);
-    }else{c.prevLocal=prev?prev.localPrice:null;c.localChange=null;c.localPct=null;c.fobChange=null;c.fobPct=null;c.dir=0}
+    }else{c.localChange=null;c.localPct=null;c.dir=0}
     c.spread=(r.fobPrice!=null&&r.localPrice)?((r.fobPrice-r.localPrice)/r.localPrice)*100:null;
     out[r.id]=c;last[key]=r;
   }
   return out;
 }
 
+/* ================= CHART ENGINE ================= */
 function setupCv(cv){
   const dpr=window.devicePixelRatio||1;
   const W=cv.clientWidth||300,H=parseInt(cv.getAttribute('height'))||200;
@@ -222,7 +277,6 @@ function setupCv(cv){
   const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   return{ctx,W,H};
 }
-
 function drawLine(cv,pts,opts={}){
   const{ctx,W,H}=setupCv(cv);
   const pad={l:54,r:12,t:14,b:28},pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
@@ -246,7 +300,6 @@ function drawLine(cv,pts,opts={}){
   ctx.fillStyle='#9ca3af';ctx.font='10px sans-serif';ctx.textAlign='center';
   [...new Set([0,Math.floor(pts.length/2),pts.length-1])].forEach(i=>ctx.fillText((pts[i].d||'').slice(5),X(i),H-8));
 }
-
 function drawMulti(cv,series){
   const{ctx,W,H}=setupCv(cv);
   const pad={l:54,r:12,t:14,b:28},pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
@@ -266,9 +319,7 @@ function drawMulti(cv,series){
     s.points.forEach(p=>{const x=X(p.d),y=Y(p.v);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.stroke()})});
   ctx.fillStyle='#9ca3af';ctx.font='10px sans-serif';ctx.textAlign='center';
   [...new Set([0,Math.floor(dates.length/2),dates.length-1])].forEach(i=>dates[i]&&ctx.fillText(dates[i].slice(5),X(dates[i]),H-8));
-  let lx=pad.l;series.forEach(s=>{ctx.fillStyle=s.color;ctx.fillRect(lx,pad.t-12,10,4);ctx.fillStyle='#6b7280';ctx.font='10px sans-serif';ctx.textAlign='left';ctx.fillText(s.name,lx+13,pad.t-8);lx+=ctx.measureText(s.name).width+30});
 }
-
 function aggregate(recs,mode){
   const b={};
   recs.forEach(r=>{
@@ -282,9 +333,93 @@ function aggregate(recs,mode){
   return Object.entries(b).sort((a,b)=>a[0]<b[0]?-1:1).map(([k,v])=>({d:k,local:v.l.reduce((a,b)=>a+b,0)/v.l.length,fob:v.f.length?v.f.reduce((a,b)=>a+b,0)/v.f.length:null}));
 }
 
+/* ================= CROP UI ================= */
+function renderCropSelects(){
+  const active=CROPS.filter(c=>c.active);
+  // Entry select
+  $('#f-crop').innerHTML=active.map(c=>`<option value="${c.id}">${esc(cropLabel(c))}</option>`).join('');
+  // Edit select (include all so old records display)
+  $('#e-crop').innerHTML=CROPS.map(c=>`<option value="${c.id}">${esc(cropLabel(c))}${c.active?'':' (inactive)'}</option>`).join('');
+  // History filter
+  $('#h-crop').innerHTML='<option value="">All</option>'+CROPS.map(c=>`<option value="${c.id}">${esc(cropLabel(c))}</option>`).join('');
+  // Charts chips
+  if(!chartCrop||!cropById(chartCrop))chartCrop=(active[0]||CROPS[0])?.id||null;
+  $('#cropChips').innerHTML=CROPS.map(c=>`<button class="chip ${String(c.id)===String(chartCrop)?'active':''}" data-c="${c.id}">${esc(c.en)}</button>`).join('');
+  $$('#cropChips .chip').forEach(b=>b.onclick=()=>{chartCrop=b.dataset.c;renderCharts()});
+  // Dashboard chips
+  if(!dashCrop||!cropById(dashCrop))dashCrop=(active[0]||CROPS[0])?.id||null;
+  $('#dashChips').innerHTML=CROPS.map(c=>`<button class="chip ${String(c.id)===String(dashCrop)?'active':''}" data-c="${c.id}">${esc(c.en)}</button>`).join('');
+  $$('#dashChips .chip').forEach(b=>b.onclick=()=>{dashCrop=b.dataset.c;renderDash()});
+}
+
+function renderCropList(){
+  const el=$('#cropList');
+  if(!CROPS.length){el.innerHTML='<div class="empty">No crops</div>';return}
+  el.innerHTML=CROPS.map(c=>`
+    <div class="crop-row ${c.active?'':'off'}">
+      <div>
+        <div class="nm">${esc(c.en)} ${c.active?'<span class="tag on">Active</span>':'<span class="tag">Inactive</span>'}</div>
+        <div class="mm">${esc(c.mm||'—')}</div>
+      </div>
+      <div style="white-space:nowrap">
+        <button class="btn small" data-ce="${c.id}">✎</button>
+        <button class="btn small" data-ct="${c.id}">${c.active?'ပိတ်':'ဖွင့်'}</button>
+      </div>
+    </div>`).join('');
+  $$('#cropList [data-ce]').forEach(b=>b.onclick=()=>openCropModal(b.dataset.ce));
+  $$('#cropList [data-ct]').forEach(b=>b.onclick=async()=>{
+    const c=cropById(b.dataset.ct);if(!c)return;
+    c.active=!c.active;await put(ST_CROP,c);await refreshCrops();toast(c.active?'Activated':'Deactivated');
+  });
+}
+
+function openCropModal(id){
+  cropEditId=id||null;
+  const c=id?cropById(id):null;
+  $('#cropModalTitle').textContent=id?'သီးနှံ ပြင်ဆင်ရန်':'သီးနှံအသစ် ထည့်ရန်';
+  $('#c-en').value=c?c.en:'';$('#c-mm').value=c?c.mm:'';
+  $('#cropModal').classList.add('show');
+}
+
+async function saveCrop(){
+  const en=$('#c-en').value.trim(), mm=$('#c-mm').value.trim();
+  if(!en){toast('English name required');return}
+  if(cropEditId){
+    const c=cropById(cropEditId);c.en=en;c.mm=mm;await put(ST_CROP,c);
+  }else{
+    const maxId=CROPS.reduce((m,c)=>Math.max(m,Number(c.id)||0),0);
+    await put(ST_CROP,{id:maxId+1,en,mm,active:true});
+  }
+  $('#cropModal').classList.remove('show');
+  await refreshCrops();
+  toast(cropEditId?'Crop updated':'Crop added');
+}
+
+async function refreshCrops(){
+  CROPS=await getAll(ST_CROP);
+  CROPS.sort((a,b)=>Number(a.id)-Number(b.id));
+  renderCropSelects();
+  renderCropList();
+  renderDash();
+  renderHist();
+  renderCharts();
+  renderStats();
+}
+
+/* ================= REFRESH ================= */
 async function refreshAll(){
-  ALL=await dbAll();ALL.sort((a,b)=>a.date===b.date?a.id-b.id:(a.date<b.date?-1:1));
-  renderDash();renderHist();renderCharts();renderStats();updateMeta();popLocs();
+  ALL=await getAll(ST_REC);
+  ALL.sort((a,b)=>a.date===b.date?a.id-b.id:(a.date<b.date?-1:1));
+  CROPS=await getAll(ST_CROP);
+  CROPS.sort((a,b)=>Number(a.id)-Number(b.id));
+  renderCropSelects();
+  renderCropList();
+  renderDash();
+  renderHist();
+  renderCharts();
+  renderStats();
+  updateMeta();
+  popLocs();
 }
 
 function updateMeta(){
@@ -297,67 +432,72 @@ function popLocs(){
   $('#locList').innerHTML=locs.map(l=>`<option value="${esc(l)}">`).join('');
 }
 
+/* ================= DASHBOARD ================= */
 function renderDash(){
   const ch=computeChanges(ALL),latest={};
   for(const r of ALL)if(!latest[r.crop]||r.date>=latest[r.crop].date)latest[r.crop]=r;
-  $('#dashTiles').innerHTML=ALL.length?Object.keys(CROPS).map(c=>{
-    const r=latest[c];
-    if(!r)return `<div class="tile"><div class="crop">${CROPS[c].en}</div><div class="mm">${CROPS[c].mm}</div><div class="price" style="color:var(--gr);font-size:15px">No data</div></div>`;
+  const activeCrops=CROPS.filter(c=>c.active);
+  $('#dashTiles').innerHTML=activeCrops.map(c=>{
+    const r=latest[c.id];
+    if(!r)return `<div class="tile"><div class="crop">${esc(c.en)}</div><div class="mm">${esc(c.mm)}</div><div class="price" style="color:var(--gr);font-size:15px">No data</div></div>`;
     const d=ch[r.id]||{},cls=d.dir>0?'up':d.dir<0?'down':'flat',ar=d.dir>0?'▲':d.dir<0?'▼':'●';
-    return `<div class="tile"><div class="crop">${CROPS[c].en}</div><div class="mm">${CROPS[c].mm}</div><div class="price">${fmtM(r.localPrice)}</div><div class="unit">MMK local</div><div class="delta ${cls}">${ar} ${pct(d.localPct)}</div><div class="meta">${esc(r.date)} · ${esc(r.location||'—')}</div></div>`;
-  }).join(''):'';
+    return `<div class="tile"><div class="crop">${esc(c.en)}</div><div class="mm">${esc(c.mm)}</div><div class="price">${fmtM(r.localPrice)}</div><div class="unit">MMK local</div><div class="delta ${cls}">${ar} ${pct(d.localPct)}</div><div class="meta">${esc(r.date)} · ${esc(r.location||'—')}</div></div>`;
+  }).join('')||'<div class="empty">No active crops</div>';
+
   const lat=Object.values(latest).sort((a,b)=>b.date.localeCompare(a.date));
   $('#latestTable').innerHTML=lat.length?`<table><thead><tr><th>Crop</th><th>Date</th><th class="num">Local</th><th class="num">FOB</th><th class="num">Δ</th><th class="num">Spread</th></tr></thead><tbody>`+lat.map(r=>{
+    const c=cropById(r.crop)||{en:r.crop,mm:''};
     const d=ch[r.id]||{},cls=d.dir>0?'up':d.dir<0?'down':'flat',ar=d.dir>0?'▲':d.dir<0?'▼':'';
-    return `<tr><td><b>${CROPS[r.crop].en}</b><br><span style="font-size:11px;color:var(--gr)">${CROPS[r.crop].mm}</span></td><td>${esc(r.date)}<br><span style="font-size:11px;color:var(--gr)">${esc(r.location||'—')}</span></td><td class="num">${fmtM(r.localPrice)}</td><td class="num sm">${fmt(r.fobPrice)}</td><td class="num ${cls}">${ar} ${pct(d.localPct)}</td><td class="num sm">${pct(d.spread)}</td></tr>`;
+    return `<tr><td><b>${esc(c.en)}</b><br><span style="font-size:11px;color:var(--gr)">${esc(c.mm)}</span></td><td>${esc(r.date)}<br><span style="font-size:11px;color:var(--gr)">${esc(r.location||'—')}</span></td><td class="num">${fmtM(r.localPrice)}</td><td class="num sm">${fmt(r.fobPrice)}</td><td class="num ${cls}">${ar} ${pct(d.localPct)}</td><td class="num sm">${pct(d.spread)}</td></tr>`;
   }).join('')+'</tbody></table>':`<div class="empty">No data yet</div>`;
-  dashCrop=dashCrop||'sesame';
-  $('#dashChips').innerHTML=Object.keys(CROPS).map(c=>`<button class="chip ${c===dashCrop?'active':''}" data-c="${c}">${CROPS[c].en}</button>`).join('');
-  $$('#dashChips .chip').forEach(b=>b.onclick=()=>{dashCrop=b.dataset.c;renderDash()});
-  const pts=ALL.filter(r=>r.crop===dashCrop).map(r=>({d:r.date,v:r.localPrice}));
-  drawLine($('#dashChart'),pts,{color:CROPS[dashCrop].color,fill:true});
+
+  const pts=ALL.filter(r=>String(r.crop)===String(dashCrop)).map(r=>({d:r.date,v:r.localPrice}));
+  drawLine($('#dashChart'),pts,{color:cropColor(dashCrop),fill:true});
 }
 
+/* ================= HISTORY ================= */
 function renderHist(){
   const c=$('#h-crop').value,l=$('#h-loc').value,f=$('#h-from').value,t=$('#h-to').value;
   const ch=computeChanges(ALL);
-  const rows=ALL.filter(r=>(!c||r.crop===c)&&(!l||r.location===l)&&(!f||r.date>=f)&&(!t||r.date<=t)).reverse();
+  const rows=ALL.filter(r=>(!c||String(r.crop)===String(c))&&(!l||r.location===l)&&(!f||r.date>=f)&&(!t||r.date<=t)).reverse();
   $('#historyTable').innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Crop</th><th class="num">Local</th><th class="num">FOB</th><th>Market</th><th></th></tr></thead><tbody>`+rows.map(r=>{
+    const cr=cropById(r.crop)||{en:r.crop,mm:''};
     const d=ch[r.id]||{},cls=d.dir>0?'up':d.dir<0?'down':'flat';
-    return `<tr><td>${esc(r.date)}</td><td><b>${CROPS[r.crop].en}</b><br><span style="font-size:11px;color:var(--gr)">${CROPS[r.crop].mm}</span></td><td class="num">${fmtM(r.localPrice)}<br><span class="pill ${cls}">${pct(d.localPct)}</span></td><td class="num sm">${fmt(r.fobPrice)}</td><td style="font-size:12px">${esc(r.location||'—')}${r.notes?`<br><span style="font-size:10px;color:var(--gr)">${esc(r.notes)}</span>`:''}</td><td style="white-space:nowrap"><button class="btn small" data-e="${r.id}">✎</button> <button class="btn danger small" data-d="${r.id}">✕</button></td></tr>`;
+    return `<tr><td>${esc(r.date)}</td><td><b>${esc(cr.en)}</b><br><span style="font-size:11px;color:var(--gr)">${esc(cr.mm)}</span></td><td class="num">${fmtM(r.localPrice)}<br><span class="pill ${cls}">${pct(d.localPct)}</span></td><td class="num sm">${fmt(r.fobPrice)}</td><td style="font-size:12px">${esc(r.location||'—')}${r.notes?`<br><span style="font-size:10px;color:var(--gr)">${esc(r.notes)}</span>`:''}</td><td style="white-space:nowrap"><button class="btn small" data-e="${r.id}">✎</button> <button class="btn danger small" data-d="${r.id}">✕</button></td></tr>`;
   }).join('')+'</tbody></table>':`<div class="empty">No matching records</div>`;
   $$('#historyTable [data-e]').forEach(b=>b.onclick=()=>openEdit(+b.dataset.e));
-  $$('#historyTable [data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this record?')){await dbDel(+b.dataset.d);await refreshAll();toast('Deleted')}});
+  $$('#historyTable [data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this record?')){await del(ST_REC,+b.dataset.d);await refreshAll();toast('Deleted')}});
 }
 
+/* ================= CHARTS ================= */
 function renderCharts(){
   $('#modeChips').querySelectorAll('.chip').forEach(b=>b.classList.toggle('active',b.dataset.mode===chartMode));
   $('#typeChips').querySelectorAll('.chip').forEach(b=>b.classList.toggle('active',b.dataset.type===chartType));
-  $('#cropChips').innerHTML=Object.keys(CROPS).map(c=>`<button class="chip ${c===chartCrop?'active':''}" data-c="${c}">${CROPS[c].en}</button>`).join('');
-  $$('#cropChips .chip').forEach(b=>b.onclick=()=>{chartCrop=b.dataset.c;renderCharts()});
   const cv=$('#mainChart');
   if(chartType==='crops'){
-    const series=Object.keys(CROPS).map(c=>({name:CROPS[c].en,color:CROPS[c].color,points:aggregate(ALL.filter(r=>r.crop===c),chartMode).map(a=>({d:a.d,v:a.local}))})).filter(s=>s.points.length);
+    const series=CROPS.map(c=>({name:c.en,color:cropColor(c.id),points:aggregate(ALL.filter(r=>String(r.crop)===String(c.id)),chartMode).map(a=>({d:a.d,v:a.local}))})).filter(s=>s.points.length);
     drawMulti(cv,series);
   }else if(chartType==='both'){
-    const ag=aggregate(ALL.filter(r=>r.crop===chartCrop),chartMode);
-    drawMulti(cv,[{name:'Local',color:CROPS[chartCrop].color,points:ag.map(a=>({d:a.d,v:a.local}))},{name:'FOB',color:'#f59e0b',points:ag.filter(a=>a.fob!=null).map(a=>({d:a.d,v:a.fob}))}]);
+    const ag=aggregate(ALL.filter(r=>String(r.crop)===String(chartCrop)),chartMode);
+    drawMulti(cv,[{name:'Local',color:cropColor(chartCrop),points:ag.map(a=>({d:a.d,v:a.local}))},{name:'FOB',color:'#f59e0b',points:ag.filter(a=>a.fob!=null).map(a=>({d:a.d,v:a.fob}))}]);
   }else{
-    const ag=aggregate(ALL.filter(r=>r.crop===chartCrop),chartMode);
+    const ag=aggregate(ALL.filter(r=>String(r.crop)===String(chartCrop)),chartMode);
     const pts=ag.filter(a=>chartType==='local'?a.local!=null:a.fob!=null).map(a=>({d:a.d,v:chartType==='local'?a.local:a.fob}));
-    drawLine(cv,pts,{color:chartType==='local'?CROPS[chartCrop].color:'#f59e0b',fill:chartType==='local'});
+    drawLine(cv,pts,{color:chartType==='local'?cropColor(chartCrop):'#f59e0b',fill:chartType==='local'});
   }
   renderChartStats();
 }
 
 function renderChartStats(){
-  const recs=ALL.filter(r=>r.crop===chartCrop);
-  if(!recs.length){$('#statsBox').innerHTML='<div class="empty">No data</div>';return}
+  const recs=ALL.filter(r=>String(r.crop)===String(chartCrop));
+  const c=cropById(chartCrop)||{en:'—'};
+  if(!recs.length){$('#statsBox').innerHTML='<div class="empty">No data for '+esc(c.en)+'</div>';return}
   const vals=recs.map(r=>r.localPrice);const fobs=recs.map(r=>r.fobPrice).filter(v=>v!=null);
   const min=Math.min(...vals),max=Math.max(...vals),avg=vals.reduce((a,b)=>a+b,0)/vals.length;
   const first=recs[0].localPrice,last=recs[recs.length-1].localPrice;
   const chg=first?((last-first)/first)*100:0;
   $('#statsBox').innerHTML=`
+    <div class="sr"><span class="k">Crop</span><span class="v">${esc(c.en)} · ${esc(c.mm||'')}</span></div>
     <div class="sr"><span class="k">Records</span><span class="v">${recs.length}</span></div>
     <div class="sr"><span class="k">Min local</span><span class="v">${fmtM(min)}</span></div>
     <div class="sr"><span class="k">Max local</span><span class="v">${fmtM(max)}</span></div>
@@ -368,12 +508,17 @@ function renderChartStats(){
 
 function renderStats(){
   $('#statTotal').textContent=ALL.length;
+  $('#statCrops').textContent=CROPS.filter(c=>c.active).length+' active / '+CROPS.length+' total';
 }
 
+/* ================= ENTRY ================= */
 function renderPending(){
   const el=$('#pendingList');
   if(!pending.length){el.innerHTML='<div class="empty">No pending entries</div>';$('#btnSaveBatch').style.display='none';return}
-  el.innerHTML=pending.map((p,i)=>`<div class="ei"><div><div class="title">${CROPS[p.crop].en} · ${CROPS[p.crop].mm}</div><div class="sub">${esc(p.date)} · Local ${fmtM(p.localPrice)} · FOB ${fmt(p.fobPrice)} · ${esc(p.location||'—')}</div></div><button class="rm" data-i="${i}">✕</button></div>`).join('');
+  el.innerHTML=pending.map((p,i)=>{
+    const c=cropById(p.crop)||{en:p.crop,mm:''};
+    return `<div class="ei"><div><div class="title">${esc(cropLabel(c))}</div><div class="sub">${esc(p.date)} · Local ${fmtM(p.localPrice)} · FOB ${fmt(p.fobPrice)} · ${esc(p.location||'—')}</div></div><button class="rm" data-i="${i}">✕</button></div>`;
+  }).join('');
   $$('#pendingList .rm').forEach(b=>b.onclick=()=>{pending.splice(+b.dataset.i,1);renderPending()});
   $('#btnSaveBatch').style.display='block';
 }
@@ -386,8 +531,9 @@ function addPending(){
   const fx=$('#f-fx').value?parseFloat($('#f-fx').value):null;
   const location=$('#f-loc').value.trim();
   const notes=$('#f-notes').value.trim();
+  if(!crop){toast('Crop required');return}
   if(isNaN(local)||local<=0){toast('Local price required');return}
-  pending.push({date,crop,localPrice:local,fobPrice:fob,fx,location,notes});
+  pending.push({date,crop:Number(crop),localPrice:local,fobPrice:fob,fx,location,notes});
   renderPending();
   $('#f-local').value='';$('#f-fob').value='';$('#f-notes').value='';
   toast('Added to batch');
@@ -395,13 +541,11 @@ function addPending(){
 
 async function saveBatch(){
   if(!pending.length)return;
-  for(const p of pending) await dbPut(p);
-  pending=[];
-  renderPending();
-  await refreshAll();
-  toast('Saved to database');
+  for(const p of pending) await put(ST_REC,p);
+  pending=[];renderPending();await refreshAll();toast('Saved to database');
 }
 
+/* ================= EDIT RECORD ================= */
 function openEdit(id){
   const r=ALL.find(x=>x.id===id);if(!r)return;
   editId=id;
@@ -410,84 +554,70 @@ function openEdit(id){
   $('#e-fx').value=r.fx??'';$('#e-loc').value=r.location||'';$('#e-notes').value=r.notes||'';
   $('#editModal').classList.add('show');
 }
-
 async function saveEdit(){
   const r=ALL.find(x=>x.id===editId);if(!r)return;
   const local=parseFloat($('#e-local').value);
   if(isNaN(local)||local<=0){toast('Local price required');return}
-  r.date=$('#e-date').value;r.crop=$('#e-crop').value;
+  r.date=$('#e-date').value;r.crop=Number($('#e-crop').value);
   r.localPrice=local;
   r.fobPrice=$('#e-fob').value?parseFloat($('#e-fob').value):null;
   r.fx=$('#e-fx').value?parseFloat($('#e-fx').value):null;
   r.location=$('#e-loc').value.trim();r.notes=$('#e-notes').value.trim();
-  await dbPut(r);
+  await put(ST_REC,r);
   $('#editModal').classList.remove('show');
-  await refreshAll();
-  toast('Updated');
+  await refreshAll();toast('Updated');
 }
 
-function toCSV(){
-  const hdr=['Date','Crop','CropMM','LocalPrice','FOBPrice','USDMMK','Location','Notes'];
-  const rows=ALL.map(r=>[r.date,CROPS[r.crop].en,CROPS[r.crop].mm,r.localPrice,r.fobPrice??'',r.fx??'',r.location||'',r.notes||'']
-    .map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
-  return [hdr.join(','),...rows].join('\n');
-}
-
+/* ================= EXPORT / BACKUP ================= */
 function download(name,content,type){
-  const blob=new Blob([content],{type});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;a.download=name;a.click();
+  const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-
 function exportCSV(){
   if(!ALL.length){toast('No data');return}
-  download(`crop-market-${today()}.csv`,toCSV(),'text/csv;charset=utf-8;');
+  const hdr=['Date','CropEN','CropMM','LocalPrice','FOBPrice','USDMMK','Location','Notes'];
+  const rows=ALL.map(r=>{const c=cropById(r.crop)||{en:r.crop,mm:''};
+    return [r.date,c.en,c.mm,r.localPrice,r.fobPrice??'',r.fx??'',r.location||'',r.notes||''].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')});
+  download(`crop-market-${today()}.csv`,[hdr.join(','),...rows].join('\n'),'text/csv;charset=utf-8;');
   toast('CSV exported');
 }
-
 function exportXLS(){
   if(!ALL.length){toast('No data');return}
   const hdr='<tr><th>Date</th><th>Crop</th><th>Local</th><th>FOB</th><th>USD/MMK</th><th>Location</th><th>Notes</th></tr>';
-  const rows=ALL.map(r=>`<tr><td>${r.date}</td><td>${CROPS[r.crop].en}</td><td>${r.localPrice}</td><td>${r.fobPrice??''}</td><td>${r.fx??''}</td><td>${esc(r.location||'')}</td><td>${esc(r.notes||'')}</td></tr>`).join('');
+  const rows=ALL.map(r=>{const c=cropById(r.crop)||{en:r.crop,mm:''};
+    return `<tr><td>${r.date}</td><td>${esc(c.en)} ${esc(c.mm)}</td><td>${r.localPrice}</td><td>${r.fobPrice??''}</td><td>${r.fx??''}</td><td>${esc(r.location||'')}</td><td>${esc(r.notes||'')}</td></tr>`}).join('');
   const html=`<html><head><meta charset="UTF-8"></head><body><table border="1">${hdr}${rows}</table></body></html>`;
-  download(`crop-market-${today()}.xls`,html,'application/vnd.ms-excel');
-  toast('Excel exported');
+  download(`crop-market-${today()}.xls`,html,'application/vnd.ms-excel');toast('Excel exported');
 }
-
 function backupJSON(){
   if(!ALL.length){toast('No data');return}
-  download(`crop-market-backup-${today()}.json`,JSON.stringify(ALL,null,2),'application/json');
+  const data={records:ALL,crops:CROPS,exported:new Date().toISOString()};
+  download(`crop-market-backup-${today()}.json`,JSON.stringify(data,null,2),'application/json');
   toast('Backup saved');
 }
-
 async function restoreJSON(file){
   try{
-    const text=await file.text();
-    const data=JSON.parse(text);
-    if(!Array.isArray(data))throw new Error('Invalid format');
-    let count=0;
-    for(const rec of data){
-      const clean={date:rec.date,crop:rec.crop,localPrice:rec.localPrice,
-        fobPrice:rec.fobPrice??null,fx:rec.fx??null,
-        location:rec.location||'',notes:rec.notes||''};
-      if(clean.date&&clean.crop&&clean.localPrice!=null){
-        await dbPut(clean);count++;
-      }
+    const text=await file.text();const data=JSON.parse(text);
+    const recs=Array.isArray(data)?data:(data.records||[]);
+    if(Array.isArray(data.crops)&&data.crops.length){
+      for(const c of data.crops) await put(ST_CROP,c);
     }
-    await refreshAll();
-    toast(`Restored ${count} records`);
+    let count=0;
+    for(const rec of recs){
+      const clean={date:rec.date,crop:rec.crop,localPrice:rec.localPrice,
+        fobPrice:rec.fobPrice??null,fx:rec.fx??null,location:rec.location||'',notes:rec.notes||''};
+      if(clean.date&&clean.crop&&clean.localPrice!=null){delete rec.id;await put(ST_REC,clean);count++}
+    }
+    await refreshAll();toast(`Restored ${count} records`);
   }catch(e){toast('Restore failed: '+e.message)}
 }
-
 async function clearAll(){
-  if(!confirm('Delete ALL records? This cannot be undone.'))return;
-  await dbClear();
-  await refreshAll();
-  toast('All records deleted');
+  if(!confirm('Delete ALL records? (Crops will be kept)'))return;
+  await clear(ST_REC);await refreshAll();toast('All records deleted');
 }
 
+/* ================= NAV ================= */
 function switchView(name){
   $$('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+name));
   $$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
@@ -495,11 +625,17 @@ function switchView(name){
   if(name==='history')renderHist();
 }
 
+/* ================= EVENTS ================= */
 function bindEvents(){
   $$('nav button').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
   $('#f-date').value=today();
   $('#btnAdd').onclick=addPending;
   $('#btnSaveBatch').onclick=saveBatch;
+  $('#btnQuickCrop').onclick=()=>openCropModal(null);
+  $('#btnAddCrop').onclick=()=>openCropModal(null);
+  $('#btnCancelCrop').onclick=()=>$('#cropModal').classList.remove('show');
+  $('#btnSaveCrop').onclick=saveCrop;
+  $('#cropModal').onclick=e=>{if(e.target.id==='cropModal')$('#cropModal').classList.remove('show')};
   ['h-crop','h-loc','h-from','h-to'].forEach(id=>$('#'+id).addEventListener('change',renderHist));
   $('#modeChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{chartMode=b.dataset.mode;renderCharts()});
   $('#typeChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{chartType=b.dataset.type;renderCharts()});
@@ -516,6 +652,7 @@ function bindEvents(){
   window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{renderDash();renderCharts()},250)});
 }
 
+/* ================= INIT ================= */
 (async function init(){
   try{
     await openDB();
