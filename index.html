@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#16a34a">
+<title>Crop Market Data</title>
+<style>
+:root{--g:#16a34a;--gb:#f0fdf4;--r:#dc2626;--rb:#fef2f2;--gr:#6b7280;--grb:#f3f4f6;--b:#e5e7eb;--t:#111827;--t2:#4b5563}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#fff;color:var(--t);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Myanmar",sans-serif;font-size:15px;line-height:1.5;padding-bottom:76px;overflow-x:hidden}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:16px}
+header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--b);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:17px;margin:0}
+header .sub{font-size:11px;color:var(--gr)}
+.view{display:none;padding:14px;max-width:900px;margin:0 auto}
+.view.active{display:block}
+.card{background:#fff;border:1px solid var(--b);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--t2);text-transform:uppercase}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:640px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{border:1px solid var(--b);border-radius:12px;padding:12px}
+.tile .crop{font-size:12px;font-weight:700;color:var(--t2)}
+.tile .mm{font-size:11px;color:var(--gr);margin-bottom:6px}
+.tile .price{font-size:20px;font-weight:800;line-height:1.1}
+.tile .unit{font-size:10px;color:var(--gr)}
+.tile .delta{font-size:12px;font-weight:700;margin-top:6px}
+.tile .meta{font-size:10px;color:var(--gr);margin-top:4px}
+.up{color:var(--g)}.down{color:var(--r)}.flat{color:var(--gr)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;color:var(--gr);font-weight:700;padding:8px 6px;border-bottom:1px solid var(--b);white-space:nowrap}
+td{padding:9px 6px;border-bottom:1px solid var(--b)}
+tr:last-child td{border-bottom:none}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.num.sm{font-weight:600;font-size:12px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:0 14px}
+.fr{margin-bottom:12px}
+label{display:block;font-size:12px;font-weight:700;color:var(--t2);margin-bottom:5px}
+label .mm{font-weight:400;color:var(--gr)}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--b);border-radius:10px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px var(--gb)}
+textarea{min-height:60px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 16px;border-radius:10px;border:1px solid var(--b);background:#fff;font-weight:700;font-size:14px;color:var(--t)}
+.btn.primary{background:var(--g);border-color:var(--g);color:#fff}
+.btn.danger{background:#fff;border-color:#fecaca;color:var(--r)}
+.btn.small{padding:8px 12px;font-size:12px;border-radius:8px}
+.btn.block{width:100%}
+.ei{border:1px solid var(--b);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.ei .title{font-weight:700;font-size:14px}
+.ei .sub{font-size:11px;color:var(--gr);margin-top:2px}
+.ei .rm{color:var(--r);background:none;border:none;font-size:20px;padding:4px 8px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+@media(min-width:640px){.filters{grid-template-columns:repeat(4,1fr)}}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--b);display:flex;z-index:60;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:none;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--gr);font-size:10px;font-weight:700}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.active{color:var(--g)}
+canvas{width:100%;display:block;max-width:100%}
+.cc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{padding:6px 11px;border-radius:20px;border:1px solid var(--b);background:#fff;font-size:12px;font-weight:700;color:var(--t2)}
+.chip.active{background:var(--g);border-color:var(--g);color:#fff}
+.empty{text-align:center;color:var(--gr);padding:24px 12px;font-size:13px}
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:11px 18px;border-radius:24px;font-size:13px;font-weight:700;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.pill{display:inline-block;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800}
+.pill.up{background:var(--gb);color:var(--g)}
+.pill.down{background:var(--rb);color:var(--r)}
+.pill.flat{background:var(--grb);color:var(--gr)}
+.sep{height:1px;background:var(--b);margin:14px 0}
+.sr{display:flex;justify-content:space-between;padding:7px 0;font-size:13px}
+.sr .k{color:var(--gr)}.sr .v{font-weight:700}
+h2.sec{font-size:15px;font-weight:800;margin:0 0 10px}
+.bb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:none;align-items:center;justify-content:center;padding:16px}
+.mbg.show{display:flex}
+.modal{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto}
+.modal h3{margin:0 0 12px;font-size:16px}
+.ma{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+</style>
+</head>
+<body>
+
+<header>
+  <div><h1>Crop Market Data</h1><div class="sub">သီးနှံစျေးကွက် ဒေတာ</div></div>
+  <div style="font-size:11px;color:var(--gr);text-align:right" id="hMeta"></div>
+</header>
+
+<section class="view active" id="v-dashboard">
+  <div id="dashTiles" class="tiles"></div>
+  <div class="card" style="margin-top:12px"><h3>Latest · နောက်ဆုံးစျေးနှုန်း</h3><div class="tw" id="latestTable"></div></div>
+  <div class="card"><h3>Trend · အတက်အကျ</h3><div class="cc" id="dashChips"></div><canvas id="dashChart" height="200"></canvas></div>
+</section>
+
+<section class="view" id="v-entry">
+  <div class="card">
+    <h2 class="sec">Daily Entry · နေ့စဉ်ထည့်သွင်း</h2>
+    <div class="fr"><label>Date <span class="mm">· ရက်စွဲ</span></label><input type="date" id="f-date"></div>
+    <div class="fr"><label>Crop <span class="mm">· သီးနှံ</span></label><select id="f-crop"><option value="sesame">Sesame · နှမ်း</option><option value="beans">Beans · ပဲ</option><option value="cotton">Cotton · ဝါ</option><option value="blackgram">Black Gram · မတ်ပဲ</option></select></div>
+    <div class="g2">
+      <div class="fr"><label>Local <span class="mm">· ပြည်တွင်း</span></label><input type="number" id="f-local" inputmode="decimal" step="any" placeholder="0"></div>
+      <div class="fr"><label>FOB</label><input type="number" id="f-fob" inputmode="decimal" step="any" placeholder="0"></div>
+    </div>
+    <div class="g2">
+      <div class="fr"><label>USD/MMK</label><input type="number" id="f-fx" inputmode="decimal" step="any" placeholder="0"></div>
+      <div class="fr"><label>Market <span class="mm">· စျေးကွက်</span></label><input type="text" id="f-loc" placeholder="Yangon" list="locList"><datalist id="locList"></datalist></div>
+    </div>
+    <div class="fr"><label>Notes <span class="mm">· မှတ်ချက်</span></label><textarea id="f-notes"></textarea></div>
+    <button class="btn primary block" id="btnAdd">+ Add to Batch</button>
+  </div>
+  <div class="card"><h3>Pending · စောင့်ဆိုင်း</h3><div id="pendingList"><div class="empty">No pending</div></div><button class="btn primary block" id="btnSaveBatch" style="margin-top:10px;display:none">Save All · အားလုံးသိမ်း</button></div>
+</section>
+
+<section class="view" id="v-history">
+  <div class="card">
+    <h2 class="sec">History · မှတ်တမ်း</h2>
+    <div class="filters">
+      <div><label>Crop</label><select id="h-crop"><option value="">All</option><option value="sesame">Sesame</option><option value="beans">Beans</option><option value="cotton">Cotton</option><option value="blackgram">Black Gram</option></select></div>
+      <div><label>Location</label><select id="h-loc"><option value="">All</option></select></div>
+      <div><label>From</label><input type="date" id="h-from"></div>
+      <div><label>To</label><input type="date" id="h-to"></div>
+    </div>
+    <div class="tw" id="historyTable"></div>
+  </div>
+</section>
+
+<section class="view" id="v-charts">
+  <div class="card">
+    <h2 class="sec">Charts · ဆန်းစစ်</h2>
+    <div class="cc" id="modeChips"><button class="chip active" data-mode="daily">Daily</button><button class="chip" data-mode="weekly">Weekly</button><button class="chip" data-mode="monthly">Monthly</button></div>
+    <div class="cc" id="typeChips"><button class="chip active" data-type="local">Local</button><button class="chip" data-type="fob">FOB</button><button class="chip" data-type="both">Local vs FOB</button><button class="chip" data-type="crops">Compare</button></div>
+    <div class="cc" id="cropChips"></div>
+    <canvas id="mainChart" height="230"></canvas>
+  </div>
+  <div class="card"><h3>Statistics · အနှစ်ချုပ်</h3><div id="statsBox"></div></div>
+</section>
+
+<section class="view" id="v-data">
+  <div class="card">
+    <h2 class="sec">Data · ဒေတာ</h2>
+    <div class="sr"><span class="k">Total</span><span class="v" id="statTotal">0</span></div>
+    <div class="sr"><span class="k">Database</span><span class="v">IndexedDB</span></div>
+    <div class="sep"></div>
+    <h3>Export</h3>
+    <div class="bb"><button class="btn small" id="btnCSV">⬇ CSV</button><button class="btn small" id="btnXLS">⬇ Excel</button></div>
+    <div class="sep"></div>
+    <h3>Backup</h3>
+    <div class="bb"><button class="btn small" id="btnBackup">💾 Backup</button><button class="btn small" id="btnRestore">📂 Restore</button></div>
+    <input type="file" id="fileRestore" accept=".json" style="display:none">
+    <div class="sep"></div>
+    <h3 style="color:var(--r)">Danger</h3>
+    <button class="btn danger small block" id="btnClear">Delete All</button>
+  </div>
+</section>
+
+<div class="mbg" id="editModal">
+  <div class="modal">
+    <h3>Edit · ပြင်ဆင်</h3>
+    <div class="fr"><label>Date</label><input type="date" id="e-date"></div>
+    <div class="fr"><label>Crop</label><select id="e-crop"><option value="sesame">Sesame</option><option value="beans">Beans</option><option value="cotton">Cotton</option><option value="blackgram">Black Gram</option></select></div>
+    <div class="g2"><div class="fr"><label>Local</label><input type="number" id="e-local" step="any"></div><div class="fr"><label>FOB</label><input type="number" id="e-fob" step="any"></div></div>
+    <div class="g2"><div class="fr"><label>USD/MMK</label><input type="number" id="e-fx" step="any"></div><div class="fr"><label>Location</label><input type="text" id="e-loc"></div></div>
+    <div class="fr"><label>Notes</label><textarea id="e-notes"></textarea></div>
+    <div class="ma"><button class="btn" id="btnCancelEdit">Cancel</button><button class="btn primary" id="btnSaveEdit">Save</button></div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" data-view="dashboard"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg><span>Dash</span></button>
+  <button data-view="entry"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Entry</span></button>
+  <button data-view="history"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>History</span></button>
+  <button data-view="charts"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 4 3 5-6"/></svg><span>Charts</span></button>
+  <button data-view="data"><svg viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4z"/></svg><span>Data</span></button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CROPS={sesame:{en:'Sesame',mm:'နှမ်း',color:'#16a34a'},beans:{en:'Beans',mm:'ပဲ',color:'#2563eb'},cotton:{en:'Cotton',mm:'ဝါ',color:'#d97706'},blackgram:{en:'Black Gram',mm:'မတ်ပဲ',color:'#7c3aed'}};
+const DB='CropMarketDB',ST='prices';
+let db,ALL=[],pending=[],editId=null;
+let chartMode='daily',chartType='local',chartCrop='sesame',dashCrop='sesame';
+
+const openDB=()=>new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains(ST)){const s=d.createObjectStore(ST,{keyPath:'id',autoIncrement:true});s.createIndex('date','date');s.createIndex('crop','crop');s.createIndex('location','location')}};r.onsuccess=e=>{db=e.target.result;res()};r.onerror=e=>rej(e.target.error)});
+const tx=(m='readonly')=>db.transaction(ST,m).objectStore(ST);
+const dbAll=()=>new Promise((res,rej)=>{const r=tx().getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbPut=o=>new Promise((res,rej)=>{const r=tx('readwrite').put(o);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbDel=id=>new Promise((res,rej)=>{const r=tx('readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)});
+const dbClear=()=>new Promise((res,rej)=>{const r=tx('readwrite').clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)});
+
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const today=()=>new Date().toISOString().slice(0,10);
+const fmt=n=>(n==null||isNaN(n))?'—':Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const fmtM=n=>(n==null||isNaN(n))?'—':Number(n).toLocaleString('en-US',{maximumFractionDigits:0});
+const pct=p=>(p==null||isNaN(p))?'—':(p>0?'+':'')+p.toFixed(2)+'%';
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1900)};
+
+function computeChanges(recs){
+  const sorted=[...recs].sort((a,b)=>a.date!==b.date?(a.date<b.date?-1:1):a.id-b.id);
+  const last={},out={};
+  for(const r of sorted){
+    const key=r.crop+'|'+(r.location||'');const prev=last[key];const c={};
+    if(prev&&prev.date!==r.date){
+      c.prevLocal=prev.localPrice;c.localChange=r.localPrice-prev.localPrice;
+      c.localPct=prev.localPrice?(c.localChange/prev.localPrice)*100:null;
+      c.fobChange=(r.fobPrice!=null&&prev.fobPrice!=null)?r.fobPrice-prev.fobPrice:null;
+      c.fobPct=(c.fobChange!=null&&prev.fobPrice)?(c.fobChange/prev.fobPrice)*100:null;
+      c.dir=Math.sign(c.localChange);
+    }else{c.prevLocal=prev?prev.localPrice:null;c.localChange=null;c.localPct=null;c.fobChange=null;c.fobPct=null;c.dir=0}
+    c.spread=(r.fobPrice!=null&&r.localPrice)?((r.fobPrice-r.localPrice)/r.localPrice)*100:null;
+    out[r.id]=c;last[key]=r;
+  }
+  return out;
+}
+
+function setupCv(cv){
+  const dpr=window.devicePixelRatio||1;
+  const W=cv.clientWidth||300,H=parseInt(cv.getAttribute('height'))||200;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  return{ctx,W,H};
+}
+
+function drawLine(cv,pts,opts={}){
+  const{ctx,W,H}=setupCv(cv);
+  const pad={l:54,r:12,t:14,b:28},pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
+  if(!pts||!pts.length){ctx.fillStyle='#9ca3af';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('No data',W/2,H/2);return}
+  const vals=pts.map(p=>p.v).filter(v=>v!=null);
+  if(!vals.length){ctx.fillStyle='#9ca3af';ctx.textAlign='center';ctx.fillText('No data',W/2,H/2);return}
+  let mn=Math.min(...vals),mx=Math.max(...vals);
+  if(mn===mx){mn*=0.95;mx=mx*1.05||1}
+  const rg=mx-mn;mn-=rg*.08;mx+=rg*.08;
+  const X=i=>pad.l+(pts.length===1?pw/2:(i/(pts.length-1))*pw);
+  const Y=v=>pad.t+ph-((v-mn)/(mx-mn))*ph;
+  ctx.strokeStyle='#f0f0f0';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const gy=pad.t+(ph/4)*i;ctx.beginPath();ctx.moveTo(pad.l,gy);ctx.lineTo(W-pad.r,gy);ctx.stroke();
+    ctx.fillStyle='#9ca3af';ctx.font='10px sans-serif';ctx.textAlign='right';ctx.fillText(fmtM(mx-(mx-mn)/4*i),pad.l-6,gy+3)}
+  const col=opts.color||'#16a34a';
+  if(opts.fill){const g=ctx.createLinearGradient(0,pad.t,0,pad.t+ph);g.addColorStop(0,'rgba(22,163,74,.18)');g.addColorStop(1,'rgba(22,163,74,0)');
+    ctx.beginPath();ctx.moveTo(X(0),Y(pts[0].v));pts.forEach((p,i)=>ctx.lineTo(X(i),Y(p.v)));ctx.lineTo(X(pts.length-1),pad.t+ph);ctx.lineTo(X(0),pad.t+ph);ctx.closePath();ctx.fillStyle=g;ctx.fill()}
+  ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.lineCap='round';
+  pts.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.v)):ctx.moveTo(X(i),Y(p.v)));ctx.stroke();
+  pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(X(i),Y(p.v),3.2,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke()});
+  ctx.fillStyle='#9ca3af';ctx.font='10px sans-serif';ctx.textAlign='center';
+  [...new Set([0,Math.floor(pts.length/2),pts.length-1])].forEach(i=>ctx.fillText((pts[i].d||'').slice(5),X(i),H-8));
+}
+
+function drawMulti(cv,series){
+  const{ctx,W,H}=setupCv(cv);
+  const pad={l:54,r:12,t:14,b:28},pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
+  const all=series.flatMap(s=>s.points);const vals=all.map(p=>p.v).filter(v=>v!=null);
+  if(!vals.length){ctx.fillStyle='#9ca3af';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('No data',W/2,H/2);return}
+  let mn=Math.min(...vals),mx=Math.max(...vals);
+  if(mn===mx){mn*=0.95;mx=mx*1.05||1}
+  const rg=mx-mn;mn-=rg*.08;mx+=rg*.08;
+  const dates=[...new Set(all.map(p=>p.d))].sort();
+  const X=d=>pad.l+(dates.length===1?pw/2:(dates.indexOf(d)/(dates.length-1))*pw);
+  const Y=v=>pad.t+ph-((v-mn)/(mx-mn))*ph;
+  ctx.strokeStyle='#f0f0f0';
+  for(let i=0;i<=4;i++){const gy=pad.t+(ph/4)*i;ctx.beginPath();ctx.moveTo(pad.l,gy);ctx.lineTo(W-pad.r,gy);ctx.stroke();
+    ctx.fillStyle='#9ca3af';ctx.font='10px sans-serif';ctx.textAlign='right';ctx.fillText(fmtM(mx-(mx-mn)/4*i),pad.l-6,gy+3)}
+  series.forEach(s=>{ctx.beginPath();ctx.strokeStyle=s.color;ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.lineCap='round';
+    s.points.forEach((p,i)=>{const x=X(p.d),y=Y(p.v);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+    s.points.forEach(p=>{const x=X(p.d),y=Y(p.v);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.stroke()})});
+  ctx.fillStyle='#9ca3af';ctx.font='10px sans-serif';ctx.textAlign='center';
+  [...new Set([0,Math.floor(dates.length/2),dates.length-1])].forEach(i=>dates[i]&&ctx.fillText(dates[i].slice(5),X(dates[i]),H-8));
+  let lx=pad.l;series.forEach(s=>{ctx.fillStyle=s.color;ctx.fillRect(lx,pad.t-12,10,4);ctx.fillStyle='#6b7280';ctx.font='10px sans-serif';ctx.textAlign='left';ctx.fillText(s.name,lx+13,pad.t-8);lx+=ctx.measureText(s.name).width+30});
+}
+
+function aggregate(recs,mode){
+  const b={};
+  recs.forEach(r=>{
+    const d=new Date(r.date);let k;
+    if(mode==='daily')k=r.date;
+    else if(mode==='weekly'){const oj=new Date(d.getFullYear(),0,1);const w=Math.ceil((((d-oj)/86400000)+oj.getDay()+1)/7);k=`${d.getFullYear()}-W${String(w).padStart(2,'0')}`}
+    else k=r.date.slice(0,7);
+    if(!b[k])b[k]={l:[],f:[]};
+    b[k].l.push(r.localPrice);if(r.fobPrice!=null)b[k].f.push(r.fobPrice);
+  });
+  return Object.entries(b).sort((a,b)=>a[0]<b[0]?-1:1).map(([k,v])=>({d:k,local:v.l.reduce((a,b)=>a+b,0)/v.l.length,fob:v.f.length?v.f.reduce((a,b)=>a+b,0)/v.f.length:null}));
+}
+
+async function refreshAll(){
+  ALL=await dbAll();ALL.sort((a,b)=>a.date===b.date?a.id-b.id:(a.date<b.date?-1:1));
+  renderDash();renderHist();renderCharts();renderStats();updateMeta();popLocs();
+}
+
+function updateMeta(){
+  const last=ALL.length?ALL[ALL.length-1].date:null;
+  $('#hMeta').innerHTML=ALL.length?`${ALL.length} records<br>latest ${last}`:'no records';
+}
+function popLocs(){
+  const locs=[...new Set(ALL.map(r=>r.location).filter(Boolean))].sort();
+  $('#h-loc').innerHTML='<option value="">All</option>'+locs.map(l=>`<option>${esc(l)}</option>`).join('');
+  $('#locList').innerHTML=locs.map(l=>`<option value="${esc(l)}">`).join('');
+}
+
+function renderDash(){
+  const ch=computeChanges(ALL),latest={};
+  for(const r of ALL)if(!latest[r.crop]||r.date>=latest[r.crop].date)latest[r.crop]=r;
+  $('#dashTiles').innerHTML=ALL.length?Object.keys(CROPS).map(c=>{
+    const r=latest[c];
+    if(!r)return `<div class="tile"><div class="crop">${CROPS[c].en}</div><div class="mm">${CROPS[c].mm}</div><div class="price" style="color:var(--gr);font-size:15px">No data</div></div>`;
+    const d=ch[r.id]||{},cls=d.dir>0?'up':d.dir<0?'down':'flat',ar=d.dir>0?'▲':d.dir<0?'▼':'●';
+    return `<div class="tile"><div class="crop">${CROPS[c].en}</div><div class="mm">${CROPS[c].mm}</div><div class="price">${fmtM(r.localPrice)}</div><div class="unit">MMK local</div><div class="delta ${cls}">${ar} ${pct(d.localPct)}</div><div class="meta">${esc(r.date)} · ${esc(r.location||'—')}</div></div>`;
+  }).join(''):'';
+  const lat=Object.values(latest).sort((a,b)=>b.date.localeCompare(a.date));
+  $('#latestTable').innerHTML=lat.length?`<table><thead><tr><th>Crop</th><th>Date</th><th class="num">Local</th><th class="num">FOB</th><th class="num">Δ</th><th class="num">Spread</th></tr></thead><tbody>`+lat.map(r=>{
+    const d=ch[r.id]||{},cls=d.dir>0?'up':d.dir<0?'down':'flat',ar=d.dir>0?'▲':d.dir<0?'▼':'';
+    return `<tr><td><b>${CROPS[r.crop].en}</b><br><span style="font-size:11px;color:var(--gr)">${CROPS[r.crop].mm}</span></td><td>${esc(r.date)}<br><span style="font-size:11px;color:var(--gr)">${esc(r.location||'—')}</span></td><td class="num">${fmtM(r.localPrice)}</td><td class="num sm">${fmt(r.fobPrice)}</td><td class="num ${cls}">${ar} ${pct(d.localPct)}</td><td class="num sm">${pct(d.spread)}</td></tr>`;
+  }).join('')+'</tbody></table>':`<div class="empty">No data yet</div>`;
+  dashCrop=dashCrop||'sesame';
+  $('#dashChips').innerHTML=Object.keys(CROPS).map(c=>`<button class="chip ${c===dashCrop?'active':''}" data-c="${c}">${CROPS[c].en}</button>`).join('');
+  $$('#dashChips .chip').forEach(b=>b.onclick=()=>{dashCrop=b.dataset.c;renderDash()});
+  const pts=ALL.filter(r=>r.crop===dashCrop).map(r=>({d:r.date,v:r.localPrice}));
+  drawLine($('#dashChart'),pts,{color:CROPS[dashCrop].color,fill:true});
+}
+
+function renderHist(){
+  const c=$('#h-crop').value,l=$('#h-loc').value,f=$('#h-from').value,t=$('#h-to').value;
+  const ch=computeChanges(ALL);
+  const rows=ALL.filter(r=>(!c||r.crop===c)&&(!l||r.location===l)&&(!f||r.date>=f)&&(!t||r.date<=t)).reverse();
+  $('#historyTable').innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Crop</th><th class="num">Local</th><th class="num">FOB</th><th>Market</th><th></th></tr></thead><tbody>`+rows.map(r=>{
+    const d=ch[r.id]||{},cls=d.dir>0?'up':d.dir<0?'down':'flat';
+    return `<tr><td>${esc(r.date)}</td><td><b>${CROPS[r.crop].en}</b><br><span style="font-size:11px;color:var(--gr)">${CROPS[r.crop].mm}</span></td><td class="num">${fmtM(r.localPrice)}<br><span class="pill ${cls}">${pct(d.localPct)}</span></td><td class="num sm">${fmt(r.fobPrice)}</td><td style="font-size:12px">${esc(r.location||'—')}${r.notes?`<br><span style="font-size:10px;color:var(--gr)">${esc(r.notes)}</span>`:''}</td><td style="white-space:nowrap"><button class="btn small" data-e="${r.id}">✎</button> <button class="btn danger small" data-d="${r.id}">✕</button></td></tr>`;
+  }).join('')+'</tbody></table>':`<div class="empty">No matching records</div>`;
+  $$('#historyTable [data-e]').forEach(b=>b.onclick=()=>openEdit(+b.dataset.e));
+  $$('#historyTable [data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this record?')){await dbDel(+b.dataset.d);await refreshAll();toast('Deleted')}});
+}
+
+function renderCharts(){
+  $('#modeChips').querySelectorAll('.chip').forEach(b=>b.classList.toggle('active',b.dataset.mode===chartMode));
+  $('#typeChips').querySelectorAll('.chip').forEach(b=>b.classList.toggle('active',b.dataset.type===chartType));
+  $('#cropChips').innerHTML=Object.keys(CROPS).map(c=>`<button class="chip ${c===chartCrop?'active':''}" data-c="${c}">${CROPS[c].en}</button>`).join('');
+  $$('#cropChips .chip').forEach(b=>b.onclick=()=>{chartCrop=b.dataset.c;renderCharts()});
+  const cv=$('#mainChart');
+  if(chartType==='crops'){
+    const series=Object.keys(CROPS).map(c=>({name:CROPS[c].en,color:CROPS[c].color,points:aggregate(ALL.filter(r=>r.crop===c),chartMode).map(a=>({d:a.d,v:a.local}))})).filter(s=>s.points.length);
+    drawMulti(cv,series);
+  }else if(chartType==='both'){
+    const ag=aggregate(ALL.filter(r=>r.crop===chartCrop),chartMode);
+    drawMulti(cv,[{name:'Local',color:CROPS[chartCrop].color,points:ag.map(a=>({d:a.d,v:a.local}))},{name:'FOB',color:'#f59e0b',points:ag.filter(a=>a.fob!=null).map(a=>({d:a.d,v:a.fob}))}]);
+  }else{
+    const ag=aggregate(ALL.filter(r=>r.crop===chartCrop),chartMode);
+    const pts=ag.filter(a=>chartType==='local'?a.local!=null:a.fob!=null).map(a=>({d:a.d,v:chartType==='local'?a.local:a.fob}));
+    drawLine(cv,pts,{color:chartType==='local'?CROPS[chartCrop].color:'#f59e0b',fill:chartType==='local'});
+  }
+  renderChartStats();
+}
+
+function renderChartStats(){
+  const recs=ALL.filter(r=>r.crop===chartCrop);
+  if(!recs.length){$('#statsBox').innerHTML='<div class="empty">No data</div>';return}
+  const vals=recs.map(r=>r.localPrice);const fobs=recs.map(r=>r.fobPrice).filter(v=>v!=null);
+  const min=Math.min(...vals),max=Math.max(...vals),avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+  const first=recs[0].localPrice,last=recs[recs.length-1].localPrice;
+  const chg=first?((last-first)/first)*100:0;
+  $('#statsBox').innerHTML=`
+    <div class="sr"><span class="k">Records</span><span class="v">${recs.length}</span></div>
+    <div class="sr"><span class="k">Min local</span><span class="v">${fmtM(min)}</span></div>
+    <div class="sr"><span class="k">Max local</span><span class="v">${fmtM(max)}</span></div>
+    <div class="sr"><span class="k">Average local</span><span class="v">${fmtM(avg)}</span></div>
+    <div class="sr"><span class="k">Average FOB</span><span class="v">${fobs.length?fmtM(fobs.reduce((a,b)=>a+b,0)/fobs.length):'—'}</span></div>
+    <div class="sr"><span class="k">Total change</span><span class="v ${chg>0?'up':chg<0?'down':'flat'}">${pct(chg)}</span></div>`;
+}
+
+function renderStats(){
+  $('#statTotal').textContent=ALL.length;
+}
+
+function renderPending(){
+  const el=$('#pendingList');
+  if(!pending.length){el.innerHTML='<div class="empty">No pending entries</div>';$('#btnSaveBatch').style.display='none';return}
+  el.innerHTML=pending.map((p,i)=>`<div class="ei"><div><div class="title">${CROPS[p.crop].en} · ${CROPS[p.crop].mm}</div><div class="sub">${esc(p.date)} · Local ${fmtM(p.localPrice)} · FOB ${fmt(p.fobPrice)} · ${esc(p.location||'—')}</div></div><button class="rm" data-i="${i}">✕</button></div>`).join('');
+  $$('#pendingList .rm').forEach(b=>b.onclick=()=>{pending.splice(+b.dataset.i,1);renderPending()});
+  $('#btnSaveBatch').style.display='block';
+}
+
+function addPending(){
+  const date=$('#f-date').value||today();
+  const crop=$('#f-crop').value;
+  const local=parseFloat($('#f-local').value);
+  const fob=$('#f-fob').value?parseFloat($('#f-fob').value):null;
+  const fx=$('#f-fx').value?parseFloat($('#f-fx').value):null;
+  const location=$('#f-loc').value.trim();
+  const notes=$('#f-notes').value.trim();
+  if(isNaN(local)||local<=0){toast('Local price required');return}
+  pending.push({date,crop,localPrice:local,fobPrice:fob,fx,location,notes});
+  renderPending();
+  $('#f-local').value='';$('#f-fob').value='';$('#f-notes').value='';
+  toast('Added to batch');
+}
+
+async function saveBatch(){
+  if(!pending.length)return;
+  for(const p of pending) await dbPut(p);
+  pending=[];
+  renderPending();
+  await refreshAll();
+  toast('Saved to database');
+}
+
+function openEdit(id){
+  const r=ALL.find(x=>x.id===id);if(!r)return;
+  editId=id;
+  $('#e-date').value=r.date;$('#e-crop').value=r.crop;
+  $('#e-local').value=r.localPrice;$('#e-fob').value=r.fobPrice??'';
+  $('#e-fx').value=r.fx??'';$('#e-loc').value=r.location||'';$('#e-notes').value=r.notes||'';
+  $('#editModal').classList.add('show');
+}
+
+async function saveEdit(){
+  const r=ALL.find(x=>x.id===editId);if(!r)return;
+  const local=parseFloat($('#e-local').value);
+  if(isNaN(local)||local<=0){toast('Local price required');return}
+  r.date=$('#e-date').value;r.crop=$('#e-crop').value;
+  r.localPrice=local;
+  r.fobPrice=$('#e-fob').value?parseFloat($('#e-fob').value):null;
+  r.fx=$('#e-fx').value?parseFloat($('#e-fx').value):null;
+  r.location=$('#e-loc').value.trim();r.notes=$('#e-notes').value.trim();
+  await dbPut(r);
+  $('#editModal').classList.remove('show');
+  await refreshAll();
+  toast('Updated');
+}
+
+function toCSV(){
+  const hdr=['Date','Crop','CropMM','LocalPrice','FOBPrice','USDMMK','Location','Notes'];
+  const rows=ALL.map(r=>[r.date,CROPS[r.crop].en,CROPS[r.crop].mm,r.localPrice,r.fobPrice??'',r.fx??'',r.location||'',r.notes||'']
+    .map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+  return [hdr.join(','),...rows].join('\n');
+}
+
+function download(name,content,type){
+  const blob=new Blob([content],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function exportCSV(){
+  if(!ALL.length){toast('No data');return}
+  download(`crop-market-${today()}.csv`,toCSV(),'text/csv;charset=utf-8;');
+  toast('CSV exported');
+}
+
+function exportXLS(){
+  if(!ALL.length){toast('No data');return}
+  const hdr='<tr><th>Date</th><th>Crop</th><th>Local</th><th>FOB</th><th>USD/MMK</th><th>Location</th><th>Notes</th></tr>';
+  const rows=ALL.map(r=>`<tr><td>${r.date}</td><td>${CROPS[r.crop].en}</td><td>${r.localPrice}</td><td>${r.fobPrice??''}</td><td>${r.fx??''}</td><td>${esc(r.location||'')}</td><td>${esc(r.notes||'')}</td></tr>`).join('');
+  const html=`<html><head><meta charset="UTF-8"></head><body><table border="1">${hdr}${rows}</table></body></html>`;
+  download(`crop-market-${today()}.xls`,html,'application/vnd.ms-excel');
+  toast('Excel exported');
+}
+
+function backupJSON(){
+  if(!ALL.length){toast('No data');return}
+  download(`crop-market-backup-${today()}.json`,JSON.stringify(ALL,null,2),'application/json');
+  toast('Backup saved');
+}
+
+async function restoreJSON(file){
+  try{
+    const text=await file.text();
+    const data=JSON.parse(text);
+    if(!Array.isArray(data))throw new Error('Invalid format');
+    let count=0;
+    for(const rec of data){
+      const clean={date:rec.date,crop:rec.crop,localPrice:rec.localPrice,
+        fobPrice:rec.fobPrice??null,fx:rec.fx??null,
+        location:rec.location||'',notes:rec.notes||''};
+      if(clean.date&&clean.crop&&clean.localPrice!=null){
+        await dbPut(clean);count++;
+      }
+    }
+    await refreshAll();
+    toast(`Restored ${count} records`);
+  }catch(e){toast('Restore failed: '+e.message)}
+}
+
+async function clearAll(){
+  if(!confirm('Delete ALL records? This cannot be undone.'))return;
+  await dbClear();
+  await refreshAll();
+  toast('All records deleted');
+}
+
+function switchView(name){
+  $$('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+name));
+  $$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+  if(name==='charts')renderCharts();
+  if(name==='history')renderHist();
+}
+
+function bindEvents(){
+  $$('nav button').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+  $('#f-date').value=today();
+  $('#btnAdd').onclick=addPending;
+  $('#btnSaveBatch').onclick=saveBatch;
+  ['h-crop','h-loc','h-from','h-to'].forEach(id=>$('#'+id).addEventListener('change',renderHist));
+  $('#modeChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{chartMode=b.dataset.mode;renderCharts()});
+  $('#typeChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{chartType=b.dataset.type;renderCharts()});
+  $('#btnCSV').onclick=exportCSV;
+  $('#btnXLS').onclick=exportXLS;
+  $('#btnBackup').onclick=backupJSON;
+  $('#btnRestore').onclick=()=>$('#fileRestore').click();
+  $('#fileRestore').onchange=e=>{if(e.target.files[0])restoreJSON(e.target.files[0]);e.target.value=''};
+  $('#btnClear').onclick=clearAll;
+  $('#btnCancelEdit').onclick=()=>$('#editModal').classList.remove('show');
+  $('#btnSaveEdit').onclick=saveEdit;
+  $('#editModal').onclick=e=>{if(e.target.id==='editModal')$('#editModal').classList.remove('show')};
+  let rt;
+  window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{renderDash();renderCharts()},250)});
+}
+
+(async function init(){
+  try{
+    await openDB();
+    bindEvents();
+    await refreshAll();
+    renderPending();
+  }catch(e){console.error(e);toast('Database error')}
+})();
+</script>
+</body>
+</html>
